@@ -1,172 +1,175 @@
-# 🎵 Music Recommender Simulation
+# 🎧 Vibe DJ: Natural-Language Music Recommender
 
-## Project Summary
+Vibe DJ lets you ask for music the way you'd ask a friend, like *"chill beats to study to"* or *"something intense for the gym,"* and get ranked song picks with an explanation. Gemini handles the language. A transparent, rule-based scorer handles the actual recommending, and guardrails check everything the AI says.
 
-What my version does essentially is it recommends music in an optimal way based off of genre, mood, energy, and valence. What my version does it assigns a weight to each one of those 4 and then basically give each song a score based off how it stacks up. For example a song can end with a score of 3.75 after having mood match = 1.5 points, energy closeness = 1.24 points, and valence closeness = 1.00 point. 
+## Original Project (Modules 1–3)
 
-## How The System Works
+This project extends my **Music Recommender Simulation** (CodePath AI110, Module 3). That version, **VibeMatch 1.0**, scored each song in a 20-song catalog out of 6.0 against a hand-written taste profile (genre 2.0, mood 1.5, energy 1.5, valence 1.0, with half credit for related genres and moods). It then returned the top 5 with a "Because" list showing where every point came from. Its weakness was that a user had to type an exact dictionary like `{"genre": "lofi", "mood": "chill", "energy": 0.35, "valence": 0.6}`, which no real person would do.
 
-Real recommendation systems like Spotify and YouTube use two main approaches: collaborative filtering, which uses what other users liked and skipped, and content-based filtering, which uses song attributes. My version is content-based. `songs.csv` only has song attributes and no user history, so it takes a user's taste profile, scores every song against it, and ranks the results.
+## What Vibe DJ Adds
 
-### Features
-- **Song:** genre, mood, energy, valence
-- **User taste profile (a dictionary in main.py):** genre, mood, energy, valence
+The final project wraps the original scorer in a **retrieval-augmented generation (RAG)** pipeline:
 
-I originally picked tempo, but Claude showed that tempo, acousticness, and danceability all move almost in lockstep with energy (tempo and energy correlate at 0.96). Using them would count the same signal twice, so I dropped them. Valence is the one numeric feature that captures something different.
+1. **Parse:** Gemini turns a free-text request into a taste profile, constrained to the genres and moods that actually exist in the catalog.
+2. **Validate:** Guardrails force the AI output into a safe profile. Unknown genres are dropped, unknown moods are replaced, and numbers are clamped to 0–1.
+3. **Retrieve:** The original VibeMatch scorer ranks every song. **The AI never chooses songs itself**, so every pick is explainable and reproducible.
+4. **Explain:** Gemini writes a short DJ-style explanation using *only* the retrieved songs. A grounding check rejects any explanation that names a song outside the retrieved list.
 
-### Algorithm Recipe
-Each song gets a score out of 6.0:
-- **Genre (2.0):** full points for an exact match. Half credit for a related genre in the same group, for example pop and indie pop.
-- **Mood (1.5):** full points for an exact match. Half credit for a similar mood, for example chill and relaxed.
-- **Energy (1.5):** closeness to the user's target: 1.5 × (1 − |song energy − target|)
-- **Valence (1.0):** closeness to the user's target, scored the same way.
+If Gemini is unavailable (no key, network error, malformed JSON), every AI step falls back to a deterministic keyword parser or template explanation, so the system always answers.
 
-The recommender scores every song in the catalog, sorts from highest to lowest, and returns the top k with the reasons for each score.
+## Architecture
 
-### Expected Biases
-- Genre has the highest weight, so the system may over-prioritize genre and ignore great songs that match the user's mood.
-- Valence only ranges from about 0.33 to 0.88 in my data, so it barely changes the ranking.
-- Most genres only have one song, so genre alone can't fill a top-5 list.
-- Content-based systems tend to create a filter bubble of more of the same.
+The diagram source is in [`diagrams/architecture.mmd`](diagrams/architecture.mmd). A request passes through an input guardrail, then Gemini (or the keyword fallback) parses it into a profile. That profile is validated against the catalog, the VibeMatch scorer retrieves the top 5 songs, and Gemini explains them under a grounding check. Every step is logged. Humans check results by reading the picks and their confidence score, and testing happens through `pytest` (mocked Gemini) and the labeled evaluation script.
 
----
+```mermaid
+flowchart LR
+    U[User request] --> G0{Input guardrail<br/>empty / too long?}
+    G0 -- reject --> R0[Friendly error]
+    G0 -- ok --> P[Parse<br/>Gemini JSON<br/>or keyword fallback]
+    P --> T{Music request?}
+    T -- no --> R0
+    T -- yes --> V[Validate profile<br/>against catalog]
+    S[(data/songs.csv)] --> RET
+    V --> RET[Retrieve<br/>VibeMatch scorer<br/>top 5 + reasons]
+    RET --> E[Explain<br/>Gemini, grounded<br/>on retrieved songs]
+    E --> GC{Grounding check<br/>no invented songs?}
+    GC -- pass --> OUT[Picks + confidence + explanation]
+    GC -- fail --> TPL[Template explanation] --> OUT
+    P -. every step .-> LOG[(logs/vibe_dj.log)]
+    OUT --> H[Human review:<br/>user reads picks and confidence]
+    subgraph Testing
+        PT[pytest: 15 tests<br/>mocked Gemini]
+        EV[eval/evaluate.py<br/>15 labeled requests]
+    end
+    PT -. checks .-> V
+    PT -. checks .-> GC
+    EV -. measures .-> OUT
+```
 
-## Getting Started
+| File | Role |
+|---|---|
+| `diagrams/architecture.mmd` | Architecture diagram (Mermaid source) |
+| `assets/` | Saved test, evaluation and sample-run outputs |
+| `src/recommender.py` | Original VibeMatch scorer (`load_songs`, `score_song`, `recommend_songs`, `Recommender` class) |
+| `src/vibe_dj.py` | Vibe DJ pipeline: guardrails, Gemini parse/explain, fallbacks, grounding check, confidence, logging |
+| `src/vibe_cli.py` | Interactive command-line app |
+| `src/main.py` | Original Module 3 runner (three fixed profiles) |
+| `eval/evaluate.py` | Reliability evaluation over 15 labeled requests |
+| `tests/` | Unit tests; Gemini is mocked so they run offline |
+| `data/songs.csv` | 20-song catalog, 17 genres, 6 moods |
 
-### Setup
+## Setup
 
-1. Create a virtual environment (optional but recommended):
+1. Clone and create a virtual environment:
 
    ```bash
+   git clone https://github.com/kcaretti2005/applied-ai-system-final.git
+   cd applied-ai-system-final
    python -m venv .venv
-   source .venv/bin/activate      # Mac or Linux
-   .venv\Scripts\activate         # Windows
+   .venv\Scripts\activate        # Windows
+   source .venv/bin/activate     # Mac/Linux
+   pip install -r requirements.txt
    ```
-2. Install dependencies
+
+2. Add a Gemini API key (free at [Google AI Studio](https://aistudio.google.com/apikey)). Create a file named `.env` in the project root:
+
+   ```
+   GEMINI_API_KEY=your-key-here
+   ```
+
+   `.env` is gitignored. To use a different model, also set `GEMINI_MODEL=...` (the default is `gemini-3.5-flash-lite`). Without a key, the app still runs in offline fallback mode.
+
+## Running It
 
 ```bash
-pip install -r requirements.txt
+python -m src.vibe_cli                              # interactive chat
+python -m src.vibe_cli "sad songs for a rainy night"  # one request
+python -m src.vibe_cli --offline "gym music"        # force keyword fallback (no AI)
+python -m src.main                                  # original Module 3 demo
 ```
 
-3. Run the app:
+## Sample Interactions
 
-```bash
-python -m src.main
+**Request with a clear genre and mood** (offline mode shown; with Gemini on, the "DJ says" section is a natural-language paragraph instead of the template):
+
+```
+you> upbeat latin music to dance to
+
+Understood as: genre=latin, mood=happy, energy=0.8, valence=0.85   [parse=fallback, explain=fallback]
+Confidence: 98%
+
+Top picks:
+  1. Fuego Nocturno - Luna Cortez (latin, happy)  score 5.89
+     because: genre match (+2.0), mood match (+1.5), energy closeness (+1.43), valence closeness (+0.97)
+  2. Sunrise City - Neon Echo (pop, happy)  score 3.96
+     because: mood match (+1.5), energy closeness (+1.47), valence closeness (+0.99)
+  3. Rooftop Lights - Indigo Parade (indie pop, happy)  score 3.90
+  ...
 ```
 
-### Running Tests
+**Activity-based request with no genre** (the system infers mood and energy, so the picks span five genres):
 
-Run the starter tests with:
+```
+you> something intense for the gym
 
-```bash
-pytest
+Understood as: genre=(any), mood=intense, energy=0.9, valence=0.5   [parse=fallback, explain=fallback]
+Confidence: 66%
+
+Top picks:
+  1. Storm Runner - Voltline (rock, intense)  score 3.96
+  2. Concrete Crown - Verse Theory (hip hop, intense)  score 3.89
+  3. Pulse Reactor - Kilowatt Kids (edm, intense)  score 3.73
+  4. Iron Tide - Grimhollow (metal, intense)  score 3.70
+  5. Gym Hero - Max Pulse (pop, intense)  score 3.69
 ```
 
-You can add more tests in `tests/test_recommender.py`.
+**Off-topic request blocked by a guardrail:**
 
----
-
-## Sample Recommendation Output
 ```
-User profile: genre = pop, mood = happy, energy = 0.8, valence = 0.8
-
-Top recommendations:
-
-Sunrise City - Score: 5.93
-Because: genre match (+2.0), mood match (+1.5), energy closeness (+1.47), valence closeness (+0.96)
-
-Rooftop Lights - Score: 4.93
-Because: related genre (+1.0), mood match (+1.5), energy closeness (+1.44), valence closeness (+0.99)
-
-Gym Hero - Score: 4.27
-Because: genre match (+2.0), energy closeness (+1.30), valence closeness (+0.97)
-
-Fuego Nocturno - Score: 3.84
-Because: mood match (+1.5), energy closeness (+1.43), valence closeness (+0.92)
-
-Dusty Backroads - Score: 3.75
-Because: mood match (+1.5), energy closeness (+1.24), valence closeness (+1.00)
+you> what is the capital of france
+Sorry: That doesn't look like a music request. Try describing a mood, activity, or genre.
 ```
-## Experiments You Tried
 
-### Three profile tests (original weights: genre 2.0, energy 1.5)
+## Design Decisions and Trade-offs
 
-### Experiment: weight shift
-I changed genre points from 2.0 to 1.0 and changed the energy multiplier from 1.5 to 3.0 . As a result, Fuego Nocturno moved from #4 to #3 for the High-Energy Pop profile. This made the recommendations different with mixed accuracy: it helped the High-Energy Pop profile by pushing Gym Hero below Fuego Nocturno, but it hurt the Chill Lofi profile because an ambient song (Spacewalk Thoughts) now beat a lofi song (Focus Flow). The top 5 all now get 2.6 to 3.0 energy points which means the system mostly finds songs with similar energy.
+- **AI parses and explains; rules decide.** I kept the original scorer as the "retriever" instead of letting Gemini pick songs. That way every recommendation can be traced to exact point values, the system can't recommend songs that don't exist, and results are reproducible. The trade-off is that the AI can't use knowledge the scorer doesn't have.
+- **Constrained output.** The parse prompt lists only the catalog's real genres and moods and requests JSON. Validation still double-checks, because models don't always follow instructions.
+- **Grounding check over trust.** The explanation is accepted only if it names at least one retrieved song and no catalog song outside the picks. Otherwise it is replaced with the deterministic "Because" template.
+- **Graceful degradation.** Every AI call has a fallback, so an API outage lowers quality but never crashes the app.
+- **Prompt-injection hygiene.** The user's text is wrapped in `<request>` tags and the prompt says to treat it as data only.
+- **Confidence score.** Confidence is the top song's score divided by 6.0. Below 0.6 the app warns that the catalog has no strong match instead of pretending.
+
+## Testing and Reliability
+
+**Unit tests:** `pytest` runs 15 tests. Gemini is replaced by a fake client, so the tests are offline and deterministic. They cover input guardrails, profile validation (clamping, unknown values, garbage types), the keyword fallback, the full pipeline with mocked AI output, off-topic rejection, a **hallucinated explanation being caught and replaced**, a **simulated API outage**, malformed JSON from the model, and the confidence score.
+
 ```
-=== High-Energy Pop ===
-
-Sunrise City - Score: 5.84
-Because: genre match (+2.0), mood match (+1.5), energy closeness (+1.38), valence closeness (+0.96)
-
-Rooftop Lights - Score: 4.78
-Because: related genre (+1.0), mood match (+1.5), energy closeness (+1.29), valence closeness (+0.99)
-
-Gym Hero - Score: 4.42
-Because: genre match (+2.0), energy closeness (+1.46), valence closeness (+0.97)
-
-Fuego Nocturno - Score: 3.84
-Because: mood match (+1.5), energy closeness (+1.42), valence closeness (+0.92)
-
-Dusty Backroads - Score: 3.59
-Because: mood match (+1.5), energy closeness (+1.09), valence closeness (+1.00)
-
-
-=== Chill Lofi ===
-
-Library Rain - Score: 6.00
-Because: genre match (+2.0), mood match (+1.5), energy closeness (+1.50), valence closeness (+1.00)
-
-Midnight Coding - Score: 5.85
-Because: genre match (+2.0), mood match (+1.5), energy closeness (+1.40), valence closeness (+0.96)
-
-Focus Flow - Score: 5.17
-Because: genre match (+2.0), related mood (+0.75), energy closeness (+1.42), valence closeness (+0.99)
-
-Spacewalk Thoughts - Score: 4.84
-Because: related genre (+1.0), mood match (+1.5), energy closeness (+1.40), valence closeness (+0.95)
-
-Coffee Shop Stories - Score: 4.11
-Because: related genre (+1.0), related mood (+0.75), energy closeness (+1.47), valence closeness (+0.89)
-
-
-=== Deep Intense Rock ===
-
-Storm Runner - Score: 5.90
-Because: genre match (+2.0), mood match (+1.5), energy closeness (+1.48), valence closeness (+0.92)
-
-Iron Tide - Score: 3.82
-Because: mood match (+1.5), energy closeness (+1.43), valence closeness (+0.90)
-
-Concrete Crown - Score: 3.76
-Because: mood match (+1.5), energy closeness (+1.38), valence closeness (+0.88)
-
-Pulse Reactor - Score: 3.66
-Because: mood match (+1.5), energy closeness (+1.44), valence closeness (+0.72)
-
-Gym Hero - Score: 3.61
-Because: mood match (+1.5), energy closeness (+1.48), valence closeness (+0.63)
+15 passed in 1.08s
 ```
----
+
+**Evaluation harness:** `python -m eval.evaluate` runs 15 labeled requests: 12 real music requests and 3 that should be rejected. It checks the parsed mood, whether the #1 song fits, and whether the guardrails fired.
+
+| Mode | Passed | Avg. confidence | Notes |
+|---|---|---|---|
+| Offline keyword fallback | 14/15 (93%) | 0.79 | Failed on *"music that makes me feel like the main character"*: no keyword matched, so it defaulted to chill |
+
+**Saved run outputs** (reproducible with the commands at the top of each file):
+- [`assets/test_results.txt`](assets/test_results.txt): full `pytest -v` output
+- [`assets/eval_offline.txt`](assets/eval_offline.txt): evaluation harness, offline mode
+- [`assets/sample_interactions_offline.txt`](assets/sample_interactions_offline.txt): four complete CLI runs
+
+The offline baseline handles literal requests well but has no way to interpret abstract ones. That gap is the main reason to use Gemini for parsing.
 
 ## Limitations and Risks
 
-- The catalog is tiny, with only 20 songs, and most genres have just one song, so users with rare tastes (like rock) get a sharp drop in quality after the first result.
-- Genre carries the highest weight, so a song can rank high on genre alone even when its mood doesn't fit, as with Gym Hero for the pop profile.
-- Valence only ranges from about 0.33 to 0.88, so it barely changes the ranking.
-- It doesn't understand lyrics, language, artist, or listening history, and it only handles one favorite genre and one favorite mood at a time.
+- The catalog is only 20 songs, and most genres have one song, so niche tastes get a sharp drop in quality after the first pick. That bias carries over from Module 3.
+- The keyword fallback can't read abstract or mixed requests ("calm but a little sad" picks only one mood).
+- The grounding check matches song titles. It would not catch a made-up fact about a real song, such as a wrong artist detail.
+- Gemini's parse is non-deterministic, so the same request can occasionally map to a different mood.
+- Requests are sent to Google's API, so users shouldn't type anything private.
 
-See `model_card.md` for a deeper analysis.
-
----
-
-## Reflection
+See `model_card.md` for the full analysis.
 
 ## Reflection
 
-Building this showed me that a recommender turns data into predictions by comparing each song's attributes to what the user wants, turning each match into points, and ranking the scores. A simple weighted rule can still feel like a real recommendation, especially when every result comes with a "Because" explanation. It also taught me that AI is a tool to work alongside rather than just let run: Claude's correlation check caught that tempo duplicated energy, and I had to make the final decisions on features and weights myself.
-
-Bias can show up in systems like this through the data and the weights. Users whose favorite genre has many songs get better lists than users whose genre has one, and a heavily weighted feature like genre can push one kind of song to the top. Real recommenders face the same issue at a much bigger scale.
-
-
-
+The biggest lesson was where to put the AI. Letting Gemini pick songs directly would have been easier to build, but it could recommend songs that don't exist and I'd have no way to explain its choices. Keeping my Module 3 scorer as the decision-maker, with AI only on the language edges and checks on everything it outputs, made the system both more useful and more trustworthy. Writing tests that fake a hallucination and an API outage also showed me that reliability means planning for the AI being wrong, not just hoping it isn't.

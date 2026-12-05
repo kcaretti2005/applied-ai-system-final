@@ -23,8 +23,6 @@ Every song in the catalog gets a score out of 6.0 based on how well it matches t
 The catalog has 20 songs. I started with 10 and used an AI assistant to add 10 more in different genres, so there are 17 genres in total, from pop, lofi, rock, and jazz to hip hop, classical, country, reggae, and Latin. The moods are happy, chill, relaxed, focused, moody, and intense. Most genres have only one song, and lofi is the only one with three. Each song also has tempo, danceability, and acousticness, but I didn't use them because they move almost in lockstep with energy. Taste factors like lyrics, language, artist familiarity, and the time of day aren't in the data at all.
 
 ---
-## 5. Strengths  
-
 ## 5. Strengths
 
 The system works best when a user's taste is clear and the catalog has several songs that fit it. The Chill Lofi profile got excellent results, with Library Rain, Midnight Coding, and Focus Flow all at the top, and every one matched what I would have picked by ear. The partial credit also worked: for the High-Energy Pop profile, Rooftop Lights (indie pop) came in second behind Sunrise City because it earned related-genre credit plus a mood match. Because every score comes with a "Because" explanation, I could see exactly why each song ranked where it did and catch problems, like Gym Hero scoring well on genre alone.
@@ -52,3 +50,38 @@ If I kept developing this, the first thing I would do is add more songs per genr
 ## 9. Personal Reflection
 
 I learned that recommenders turn data into predictions by comparing a song's attributes to what the user wants and turning each match into points, which gives every song a score that can be ranked. In my version, the four categories (genre, mood, energy, and valence) each add points, and sorting those scores produces the song rankings. Throughout this assignment it was clear that AI is a great tool that needs to be worked alongside rather than just left to do the work. For example, I first picked tempo as a category, but Claude's correlation check showed that it duplicates energy, so I switched to energy and added valence. I chose the weights genre 2.0, mood 1.5, energy 1.5, and valence 1.0, with partial credit for related categories. Something that surprised me was Storm Runner earning points in all four categories, and Dusty Backroads scoring far less than I expected because it is a country song and cannot earn genre points. Storm Runner finished far above every other rock song because my profile almost exactly matched it, which helped me see how a recommendation app could push certain songs heavily when they match a user's profile so well.
+
+---
+
+# Final Project Addendum: Vibe DJ (Applied AI System)
+
+## 10. System Overview
+
+Vibe DJ adds a natural-language layer to VibeMatch. Gemini converts a free-text request into a taste profile, the VibeMatch scorer above retrieves and ranks songs, and Gemini explains the picks using only the retrieved songs. Guardrails validate the AI output at every step, and a keyword parser and template explanation take over if the API fails.
+
+## 11. AI Components and Their Limits
+
+| Component | Model | What it may do | What it may not do |
+|---|---|---|---|
+| Parser | Gemini (default `gemini-3.5-flash-lite`) | Map a request to a genre, mood, energy and valence from the catalog's allowed lists | Choose songs; output values outside the catalog or outside 0–1 (validation fixes these) |
+| Explainer | Gemini | Describe why the retrieved songs fit | Mention songs that weren't retrieved (the grounding check rejects this) |
+| Retriever | Rule-based VibeMatch scorer | Rank all songs | — (deterministic and fully explainable) |
+
+## 12. Reliability and Evaluation
+
+- 15 unit tests with a mocked Gemini client cover guardrails, validation, fallbacks, hallucination detection, API outages and malformed JSON. All pass.
+- The evaluation harness (`eval/evaluate.py`) has 15 labeled requests. The offline keyword baseline passes 14/15 (93%) with an average confidence of 0.79. Its one failure is an abstract request ("music that makes me feel like the main character") that has no literal keywords.
+- Each request and every pipeline step is logged to `logs/vibe_dj.log`, including raw model output and any guardrail warnings, so failures can be traced.
+
+- **What surprised me:** the no-AI keyword fallback already passed 14 of 15 cases, so most literal requests don't need an LLM at all. Gemini's real value is the abstract requests ("main character energy") and the friendlier explanations. Testing also showed confidence stays around 0.65 for activity-only requests like "gym music," because without a genre the best possible score is about 4 out of 6.
+
+## 13. Bias, Misuse and Safety
+
+- **Catalog bias still applies.** Users with niche tastes (one song in their genre) get weaker lists, and the confidence score makes that visible instead of hiding it.
+- **Language bias.** The keyword fallback only understands English words I chose, and Gemini may interpret slang or non-English requests inconsistently.
+- **Misuse.** Someone could use the text box to try to make the model do something other than music (prompt injection). Mitigations: user text is wrapped in tags and treated as data, the model's output must be valid JSON in a fixed schema, off-topic requests are rejected, and the AI never controls which songs are returned.
+- **Privacy.** Requests are sent to Google's API. The app stores requests only in the local log file.
+
+## 14. AI Collaboration Reflection
+
+I used Claude as an agent to help build the final project: it wrote the Vibe DJ module, tests, evaluation script and documentation drafts in my repo. One helpful suggestion was keeping my original scorer as the retriever instead of letting Gemini choose songs, which made every recommendation traceable and prevented made-up songs. One flawed suggestion: its first version of the keyword fallback treated every request as a music request, so "what is the capital of France" got song recommendations. Writing an off-topic case into the evaluation harness exposed it, and the fix was to require a genre, mood, or music-related word before accepting a request.
