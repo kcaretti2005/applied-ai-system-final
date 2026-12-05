@@ -1,0 +1,27 @@
+$ python -m pytest -v
+============================= test session starts ==============================
+platform linux -- Python 3.10.12, pytest-9.2.0, pluggy-1.7.0 -- /usr/bin/python3
+cachedir: .pytest_cache
+rootdir: .
+configfile: pytest.ini
+testpaths: tests
+plugins: anyio-4.16.0
+collecting ... collected 15 items
+
+tests/test_recommender.py::test_recommend_returns_songs_sorted_by_score PASSED [  6%]
+tests/test_recommender.py::test_explain_recommendation_returns_non_empty_string PASSED [ 13%]
+tests/test_vibe_dj.py::test_empty_request_rejected PASSED                [ 20%]
+tests/test_vibe_dj.py::test_too_long_request_rejected PASSED             [ 26%]
+tests/test_vibe_dj.py::test_validate_clamps_numbers_and_drops_unknown_genre PASSED [ 33%]
+tests/test_vibe_dj.py::test_validate_handles_garbage_values PASSED       [ 40%]
+tests/test_vibe_dj.py::test_fallback_detects_workout_as_intense PASSED   [ 46%]
+tests/test_vibe_dj.py::test_fallback_prefers_longest_genre PASSED        [ 53%]
+tests/test_vibe_dj.py::test_pipeline_uses_gemini_profile_and_grounded_explanation PASSED [ 60%]
+tests/test_vibe_dj.py::test_off_topic_request_rejected PASSED            [ 66%]
+tests/test_vibe_dj.py::test_hallucinated_explanation_replaced_by_template PASSED [ 73%]
+tests/test_vibe_dj.py::test_api_outage_falls_back_but_still_answers PASSED [ 80%]
+tests/test_vibe_dj.py::test_bad_json_from_model_falls_back PASSED        [ 86%]
+tests/test_vibe_dj.py::test_grounding_rejects_unretrieved_catalog_song PASSED [ 93%]
+tests/test_vibe_dj.py::test_confidence_is_fraction_of_max PASSED         [100%]
+
+============================== 15 passed in 0.69s ==============================

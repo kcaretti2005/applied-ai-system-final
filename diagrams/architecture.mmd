@@ -1,0 +1,22 @@
+flowchart LR
+    U[User request] --> G0{Input guardrail<br/>empty / too long?}
+    G0 -- reject --> R0[Friendly error]
+    G0 -- ok --> P[Parse<br/>Gemini JSON<br/>or keyword fallback]
+    P --> T{Music request?}
+    T -- no --> R0
+    T -- yes --> V[Validate profile<br/>against catalog]
+    S[(data/songs.csv)] --> RET
+    V --> RET[Retrieve<br/>VibeMatch scorer<br/>top 5 + reasons]
+    RET --> E[Explain<br/>Gemini, grounded<br/>on retrieved songs]
+    E --> GC{Grounding check<br/>no invented songs?}
+    GC -- pass --> OUT[Picks + confidence + explanation]
+    GC -- fail --> TPL[Template explanation] --> OUT
+    P -. every step .-> LOG[(logs/vibe_dj.log)]
+    OUT --> H[Human review:<br/>user reads picks and confidence]
+    subgraph Testing
+        PT[pytest: 15 tests<br/>mocked Gemini]
+        EV[eval/evaluate.py<br/>15 labeled requests]
+    end
+    PT -. checks .-> V
+    PT -. checks .-> GC
+    EV -. measures .-> OUT

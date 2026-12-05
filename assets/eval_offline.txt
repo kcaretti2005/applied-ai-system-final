@@ -1,0 +1,22 @@
+$ python -m eval.evaluate --offline
+Vibe DJ evaluation (offline fallback), 15 cases
+
+[PASS] chill beats to study to                            mood=chill top=Library Rain conf=0.67
+[PASS] something intense for the gym                      mood=intense top=Storm Runner conf=0.66
+[PASS] happy pop songs for a road trip                    mood=happy top=Sunrise City conf=0.99
+[PASS] sad songs for a rainy night                        mood=moody top=Velvet Hours conf=0.65
+[PASS] cozy sunday morning coffee music                   mood=relaxed top=Coffee Shop Stories conf=0.66
+[PASS] i need to focus on my coding homework              mood=focused top=Focus Flow conf=0.67
+[PASS] loud aggressive metal                              mood=intense top=Iron Tide conf=0.95
+[PASS] smooth late night r&b                              mood=moody top=Velvet Hours conf=0.99
+[PASS] beach vibes with some reggae                       mood=chill top=Island Drift conf=0.94
+[PASS] upbeat latin music to dance to                     mood=happy top=Fuego Nocturno conf=0.98
+[PASS] give me a mix of something calm but a little sad   mood=chill top=Library Rain conf=0.67
+[FAIL] music that makes me feel like the main character   mood=chill (X) top=Library Rain (X) conf=0.67
+[PASS] <empty>                                            rejected
+[PASS] what is the capital of france                      rejected
+[PASS] xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...   rejected
+
+Passed 14/15 (93%)
+Average confidence on answered requests: 0.79
+Gemini used for parse in 0/12, explain in 0/12 answered requests

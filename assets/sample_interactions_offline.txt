@@ -1,0 +1,90 @@
+$ python -m src.vibe_cli --offline "upbeat latin music to dance to"
+Vibe DJ (offline mode)
+
+Understood as: genre=latin, mood=happy, energy=0.8, valence=0.85   [parse=fallback, explain=fallback]
+Confidence: 98%
+
+Top picks:
+  1. Fuego Nocturno - Luna Cortez (latin, happy)  score 5.89
+     because: genre match (+2.0), mood match (+1.5), energy closeness (+1.43), valence closeness (+0.97)
+  2. Sunrise City - Neon Echo (pop, happy)  score 3.96
+     because: mood match (+1.5), energy closeness (+1.47), valence closeness (+0.99)
+  3. Rooftop Lights - Indigo Parade (indie pop, happy)  score 3.90
+     because: mood match (+1.5), energy closeness (+1.44), valence closeness (+0.96)
+  4. Dusty Backroads - Wyatt Hollow (country, happy)  score 3.70
+     because: mood match (+1.5), energy closeness (+1.24), valence closeness (+0.95)
+  5. Gym Hero - Max Pulse (pop, intense)  score 2.23
+     because: energy closeness (+1.30), valence closeness (+0.92)
+
+DJ says:
+Here is why each song was picked:
+- Fuego Nocturno by Luna Cortez (5.89/6.0): genre match (+2.0), mood match (+1.5), energy closeness (+1.43), valence closeness (+0.97)
+- Sunrise City by Neon Echo (3.96/6.0): mood match (+1.5), energy closeness (+1.47), valence closeness (+0.99)
+- Rooftop Lights by Indigo Parade (3.90/6.0): mood match (+1.5), energy closeness (+1.44), valence closeness (+0.96)
+- Dusty Backroads by Wyatt Hollow (3.70/6.0): mood match (+1.5), energy closeness (+1.24), valence closeness (+0.95)
+- Gym Hero by Max Pulse (2.23/6.0): energy closeness (+1.30), valence closeness (+0.92)
+
+
+----------------------------------------
+$ python -m src.vibe_cli --offline "something intense for the gym"
+Vibe DJ (offline mode)
+
+Understood as: genre=(any), mood=intense, energy=0.9, valence=0.5   [parse=fallback, explain=fallback]
+Confidence: 66%
+
+Top picks:
+  1. Storm Runner - Voltline (rock, intense)  score 3.96
+     because: mood match (+1.5), energy closeness (+1.48), valence closeness (+0.98)
+  2. Concrete Crown - Verse Theory (hip hop, intense)  score 3.89
+     because: mood match (+1.5), energy closeness (+1.41), valence closeness (+0.98)
+  3. Pulse Reactor - Kilowatt Kids (edm, intense)  score 3.73
+     because: mood match (+1.5), energy closeness (+1.41), valence closeness (+0.82)
+  4. Iron Tide - Grimhollow (metal, intense)  score 3.70
+     because: mood match (+1.5), energy closeness (+1.40), valence closeness (+0.80)
+  5. Gym Hero - Max Pulse (pop, intense)  score 3.69
+     because: mood match (+1.5), energy closeness (+1.46), valence closeness (+0.73)
+
+DJ says:
+Here is why each song was picked:
+- Storm Runner by Voltline (3.96/6.0): mood match (+1.5), energy closeness (+1.48), valence closeness (+0.98)
+- Concrete Crown by Verse Theory (3.89/6.0): mood match (+1.5), energy closeness (+1.41), valence closeness (+0.98)
+- Pulse Reactor by Kilowatt Kids (3.73/6.0): mood match (+1.5), energy closeness (+1.41), valence closeness (+0.82)
+- Iron Tide by Grimhollow (3.70/6.0): mood match (+1.5), energy closeness (+1.40), valence closeness (+0.80)
+- Gym Hero by Max Pulse (3.69/6.0): mood match (+1.5), energy closeness (+1.46), valence closeness (+0.73)
+
+
+----------------------------------------
+$ python -m src.vibe_cli --offline "sad songs for a rainy night"
+Vibe DJ (offline mode)
+
+Understood as: genre=(any), mood=moody, energy=0.5, valence=0.4   [parse=fallback, explain=fallback]
+Confidence: 65%
+
+Top picks:
+  1. Velvet Hours - Sienna Rae (r&b, moody)  score 3.93
+     because: mood match (+1.5), energy closeness (+1.47), valence closeness (+0.96)
+  2. Late Train Blues - Delta Marlow (blues, moody)  score 3.84
+     because: mood match (+1.5), energy closeness (+1.41), valence closeness (+0.93)
+  3. Night Drive Loop - Neon Echo (synthwave, moody)  score 3.54
+     because: mood match (+1.5), energy closeness (+1.12), valence closeness (+0.91)
+  4. Midnight Coding - LoRoom (lofi, chill)  score 2.22
+     because: energy closeness (+1.38), valence closeness (+0.84)
+  5. Focus Flow - LoRoom (lofi, focused)  score 2.16
+     because: energy closeness (+1.35), valence closeness (+0.81)
+
+DJ says:
+Here is why each song was picked:
+- Velvet Hours by Sienna Rae (3.93/6.0): mood match (+1.5), energy closeness (+1.47), valence closeness (+0.96)
+- Late Train Blues by Delta Marlow (3.84/6.0): mood match (+1.5), energy closeness (+1.41), valence closeness (+0.93)
+- Night Drive Loop by Neon Echo (3.54/6.0): mood match (+1.5), energy closeness (+1.12), valence closeness (+0.91)
+- Midnight Coding by LoRoom (2.22/6.0): energy closeness (+1.38), valence closeness (+0.84)
+- Focus Flow by LoRoom (2.16/6.0): energy closeness (+1.35), valence closeness (+0.81)
+
+
+----------------------------------------
+$ python -m src.vibe_cli --offline "what is the capital of france"
+Vibe DJ (offline mode)
+
+Sorry: That doesn't look like a music request. Try describing a mood, activity, or genre.
+
+----------------------------------------
