@@ -10,9 +10,11 @@ Runs a fixed set of labeled requests through the full pipeline and checks:
 Usage (from project root):
     python -m eval.evaluate            # with Gemini if GEMINI_API_KEY is set
     python -m eval.evaluate --offline  # keyword fallback only (baseline)
+    python -m eval.evaluate --fast     # Gemini without pacing (may hit free-tier rate limits)
 """
 
 import sys
+import time
 
 from src.vibe_dj import build_dj
 
@@ -45,7 +47,11 @@ def main() -> None:
     passed = 0
     confs = []
     ai_calls = {"parse": 0, "explain": 0}
-    for request, moods, genre, reject in CASES:
+    # Free tier allows 15 requests/min and each case makes up to 2 calls, so pace at ~9s/case.
+    pace = 0 if (dj.client is None or "--fast" in sys.argv) else 9
+    for i, (request, moods, genre, reject) in enumerate(CASES):
+        if pace and i and not reject:
+            time.sleep(pace)
         r = dj.ask(request)
         label = (request[:45] + "...") if len(request) > 48 else (request or "<empty>")
         if reject:

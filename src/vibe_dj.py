@@ -104,6 +104,12 @@ def _ask_gemini(client, prompt: str, want_json: bool = False, model: str = DEFAU
     return (response.text or "").strip()
 
 
+def _short(exc: Exception) -> str:
+    """One-line error summary for logs (full API errors are very long)."""
+    text = str(exc).replace("\n", " ")
+    return text[:120] + ("..." if len(text) > 120 else "")
+
+
 def _extract_json(text: str) -> Dict:
     """Parse JSON even if the model wrapped it in ``` fences."""
     text = re.sub(r"^```(?:json)?|```$", "", text.strip(), flags=re.MULTILINE).strip()
@@ -184,7 +190,7 @@ def parse_request(request: str, client, genres: List[str], moods: List[str]) -> 
             logger.info("parse raw output: %s", raw)
             return _extract_json(raw), True
         except Exception as exc:
-            logger.warning("Gemini parse failed (%s); using keyword fallback", exc)
+            logger.warning("Gemini parse failed (%s); using keyword fallback", _short(exc))
     return fallback_parse(request, genres, moods), False
 
 
@@ -263,7 +269,7 @@ def explain(request: str, recs, client, catalog: List[Dict]) -> Tuple[str, bool]
                 return text, True
             logger.warning("Explanation failed grounding check; using template. Output was: %s", text)
         except Exception as exc:
-            logger.warning("Gemini explain failed (%s); using template", exc)
+            logger.warning("Gemini explain failed (%s); using template", _short(exc))
     return template_explanation(recs), False
 
 
