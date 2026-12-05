@@ -33,7 +33,7 @@ from src.recommender import load_songs, recommend_songs
 # Config and logging
 # ---------------------------------------------------------------------------
 
-DEFAULT_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+DEFAULT_MODEL = "gemini-3.5-flash-lite"  # override with GEMINI_MODEL in .env
 MAX_REQUEST_CHARS = 300
 MAX_SCORE = 6.0  # genre 2.0 + mood 1.5 + energy 1.5 + valence 1.0
 
@@ -95,7 +95,8 @@ def make_client():
         return None
 
 
-def _ask_gemini(client, prompt: str, want_json: bool = False, model: str = DEFAULT_MODEL) -> str:
+def _ask_gemini(client, prompt: str, want_json: bool = False) -> str:
+    model = os.getenv("GEMINI_MODEL", DEFAULT_MODEL)  # read at call time, after .env is loaded
     config = None
     if want_json:
         from google.genai import types
@@ -298,7 +299,7 @@ class VibeDJ:
             return DJResult(request=request, ok=False, error=error)
 
         raw, parse_ai = parse_request(request, self.client, self.genres, self.moods)
-        if raw.get("is_music_request") is False:
+        if str(raw.get("is_music_request", True)).strip().lower() == "false":
             msg = "That doesn't look like a music request. Try describing a mood, activity, or genre."
             logger.info("rejected as off-topic")
             return DJResult(request=request, ok=False, error=msg, used_ai={"parse": parse_ai})

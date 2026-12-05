@@ -16,6 +16,7 @@ I gave Claude (working as an agent with access to my repo folder) the job of ext
 
 - "i need you to do almost all of the work here" (after sharing my README, model card, requirements, and Gemini test script)
 - "ask again for the repo access" (to give the agent access to the project folder)
+- "check through the code and everything before i submit is there any mistakes errors, places where i need to fill things in"
 
 **What did the agent generate or change?**
 
@@ -29,19 +30,8 @@ I gave Claude (working as an agent with access to my repo folder) the job of ext
 
 **What did you verify or fix manually?**
 
-- The agent's first keyword fallback accepted any text as a music request. Adding the off-topic case "what is the capital of france" to the evaluation exposed that it would get song picks, and the fallback was changed to require a genre, mood, or music word.
+- The agent was blocked from writing `.env`, so I created it myself with a new API key and ran the live Gemini evaluation and CLI on my own machine. That run hit the free-tier rate limit, which led to adding pacing to the evaluation script.
+- My first push went to the new repo from the wrong local copy (my old Week 6 folder), so the final repo briefly had only old code. I pushed again from the correct folder and pointed the old folder back at its original repo.
+- The agent's first keyword fallback accepted any text as a music request, so "what is the capital of france" would have gotten song picks. This was revised to require a genre, mood, or music word.
 - The repo's `.gitignore` did not exclude `.env`, which would have pushed my API key to GitHub. This was caught before the first live run.
-- The agent was blocked from writing `.env`, so I created it myself and ran the live Gemini evaluation on my own machine.
-- I reviewed each generated file before committing.
-
----
-
-## Design Pattern (SF10)
-
-> Document how AI helped you choose or implement a design pattern.
-
-**Which design pattern did you use?**
-
-**How did AI help you brainstorm or implement it?**
-
-**How does the pattern appear in your final code?**
+- A final review pass caught a bug: setting `GEMINI_MODEL` in `.env` was ignored because the model name was read before `.env` loaded.

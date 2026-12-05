@@ -73,14 +73,14 @@ Vibe DJ adds a natural-language layer to VibeMatch. Gemini converts a free-text 
 - The evaluation harness (`eval/evaluate.py`) has 15 labeled requests. The offline keyword baseline passes 14/15 (93%) with an average confidence of 0.79. Its one failure is an abstract request ("music that makes me feel like the main character") that has no literal keywords.
 - With Gemini on, the same harness passed **15/15 (100%)** with an average confidence of 0.88. Gemini fixed the abstract "main character" request. During the run the free-tier rate limit (15 requests/min) was hit, so Gemini handled parsing for only 10 of 12 answered requests and explanations for 9 of 12. The fallbacks covered the rest, with no crashes or empty answers.
 - Each request and every pipeline step is logged to `logs/vibe_dj.log`, including raw model output and any guardrail warnings, so failures can be traced.
-
-- **What surprised me:** the no-AI keyword fallback already passed 14 of 15 cases, so most literal requests don't need an LLM at all. Gemini's real value is the abstract requests ("main character energy") and the friendlier explanations. The live Gemini run also hit a real outage (rate limiting) that I hadn't planned to test, and the fallback design handled it with no failed answers. Testing also showed confidence stays around 0.65 for activity-only requests like "gym music," because without a genre the best possible score is about 4 out of 6.
+- **What surprised me:** the no-AI keyword fallback already passed 14 of 15 cases, so most literal requests don't need an LLM at all. Gemini's real value is the abstract requests ("main character energy") and the friendlier explanations. The live Gemini run also hit a real outage (rate limiting) that I hadn't planned to test, and the fallback design handled it with no failed answers. In offline mode, confidence stays around 0.65 for activity-only requests like "gym music," because without a genre the best possible score is about 4 out of 6. Gemini raised that to 0.98 by inferring a fitting genre (EDM).
 
 ## 13. Bias, Misuse and Safety
 
 - **Catalog bias still applies.** Users with niche tastes (one song in their genre) get weaker lists, and the confidence score makes that visible instead of hiding it.
 - **Language bias.** The keyword fallback only understands English words I chose, and Gemini may interpret slang or non-English requests inconsistently.
 - **Misuse.** Someone could use the text box to try to make the model do something other than music (prompt injection). Mitigations: user text is wrapped in tags and treated as data, the model's output must be valid JSON in a fixed schema, off-topic requests are rejected, and the AI never controls which songs are returned.
+- **Evaluation bias.** The same person (with AI help) wrote both the fallback's keyword lists and the 15 test requests, so the offline 14/15 likely overstates how well keywords work on requests from real users. A fairer test would use requests written by other people.
 - **Privacy.** Requests are sent to Google's API. The app stores requests only in the local log file.
 
 ## 14. AI Collaboration Reflection
