@@ -71,9 +71,10 @@ Vibe DJ adds a natural-language layer to VibeMatch. Gemini converts a free-text 
 
 - 15 unit tests with a mocked Gemini client cover guardrails, validation, fallbacks, hallucination detection, API outages and malformed JSON. All pass.
 - The evaluation harness (`eval/evaluate.py`) has 15 labeled requests. The offline keyword baseline passes 14/15 (93%) with an average confidence of 0.79. Its one failure is an abstract request ("music that makes me feel like the main character") that has no literal keywords.
+- With Gemini on, the same harness passed **15/15 (100%)** with an average confidence of 0.88. Gemini fixed the abstract "main character" request. During the run the free-tier rate limit (15 requests/min) was hit, so Gemini handled parsing for only 10 of 12 answered requests and explanations for 9 of 12. The fallbacks covered the rest, with no crashes or empty answers.
 - Each request and every pipeline step is logged to `logs/vibe_dj.log`, including raw model output and any guardrail warnings, so failures can be traced.
 
-- **What surprised me:** the no-AI keyword fallback already passed 14 of 15 cases, so most literal requests don't need an LLM at all. Gemini's real value is the abstract requests ("main character energy") and the friendlier explanations. Testing also showed confidence stays around 0.65 for activity-only requests like "gym music," because without a genre the best possible score is about 4 out of 6.
+- **What surprised me:** the no-AI keyword fallback already passed 14 of 15 cases, so most literal requests don't need an LLM at all. Gemini's real value is the abstract requests ("main character energy") and the friendlier explanations. The live Gemini run also hit a real outage (rate limiting) that I hadn't planned to test, and the fallback design handled it with no failed answers. Testing also showed confidence stays around 0.65 for activity-only requests like "gym music," because without a genre the best possible score is about 4 out of 6.
 
 ## 13. Bias, Misuse and Safety
 

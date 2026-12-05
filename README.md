@@ -90,7 +90,30 @@ python -m src.main                                  # original Module 3 demo
 
 ## Sample Interactions
 
-**Request with a clear genre and mood** (offline mode shown; with Gemini on, the "DJ says" section is a natural-language paragraph instead of the template):
+**Abstract request with a Gemini explanation** (in this run Gemini's parse was rate-limited, so the keyword fallback chose the profile. The explanation is Gemini's and passed the grounding check: it names only the retrieved songs):
+
+```
+you> music that makes me feel like the main character
+
+Understood as: genre=(any), mood=chill, energy=0.35, valence=0.6   [parse=fallback, explain=Gemini]
+Confidence: 67%
+
+Top picks:
+  1. Library Rain - Paper Lanterns (lofi, chill)  score 4.00
+  2. Midnight Coding - LoRoom (lofi, chill)  score 3.85
+  3. Spacewalk Thoughts - Orbit Bloom (ambient, chill)  score 3.84
+  4. Island Drift - Kofi Tide (reggae, chill)  score 3.62
+  5. Cedar and Smoke - The Pine Choir (folk, relaxed)  score 3.17
+
+DJ says:
+Yo, what is up! If you're trying to capture that cinematic, walking-down-the-city-street-with-headphones
+kind of energy, I've got a chill little set lined up for you that fits the main character vibe. We are
+kicking things off with *Library Rain* and *Midnight Coding* to set that thoughtful, cinematic background
+mood. Then, we are keeping the atmosphere rolling into *Spacewalk Thoughts*, *Island Drift*, and *Cedar and
+Smoke* to keep your personal movie rolling along smoothly. Hit play and let's get this soundtrack started!
+```
+
+**Request with a clear genre and mood** (offline mode):
 
 ```
 you> upbeat latin music to dance to
@@ -152,13 +175,16 @@ Sorry: That doesn't look like a music request. Try describing a mood, activity, 
 | Mode | Passed | Avg. confidence | Notes |
 |---|---|---|---|
 | Offline keyword fallback | 14/15 (93%) | 0.79 | Failed on *"music that makes me feel like the main character"*: no keyword matched, so it defaulted to chill |
+| Gemini (`gemini-3.5-flash-lite`) | **15/15 (100%)** | **0.88** | Fixed the "main character" case (mapped it to happy → Rooftop Lights). Hit the free-tier limit of 15 requests/min partway through: Gemini handled parsing for 10/12 answered requests and explanations for 9/12, and the fallbacks covered the rest with no failed answers. |
 
 **Saved run outputs** (reproducible with the commands at the top of each file):
 - [`assets/test_results.txt`](assets/test_results.txt): full `pytest -v` output
+- [`assets/eval_gemini.txt`](assets/eval_gemini.txt): evaluation harness with Gemini, including the rate-limit fallbacks
 - [`assets/eval_offline.txt`](assets/eval_offline.txt): evaluation harness, offline mode
+- [`assets/sample_interaction_gemini.txt`](assets/sample_interaction_gemini.txt): CLI run with a Gemini explanation
 - [`assets/sample_interactions_offline.txt`](assets/sample_interactions_offline.txt): four complete CLI runs
 
-The offline baseline handles literal requests well but has no way to interpret abstract ones. That gap is the main reason to use Gemini for parsing.
+**What I learned:** the offline baseline handles literal requests well but can't interpret abstract ones. Gemini closed that gap. A real API outage (rate limiting) happened during the live run, and the system degraded exactly as designed: every request still got an answer. Afterward I added pacing to the evaluation script (about 9 seconds per case) so the full run stays under the free-tier limit. `--fast` turns the pacing off.
 
 ## Limitations and Risks
 
@@ -167,6 +193,7 @@ The offline baseline handles literal requests well but has no way to interpret a
 - The grounding check matches song titles. It would not catch a made-up fact about a real song, such as a wrong artist detail.
 - Gemini's parse is non-deterministic, so the same request can occasionally map to a different mood.
 - Requests are sent to Google's API, so users shouldn't type anything private.
+- The free Gemini tier allows 15 requests per minute. Heavy use silently shifts work to the weaker keyword fallback (the CLI shows `parse=fallback` when this happens).
 
 See `model_card.md` for the full analysis.
 

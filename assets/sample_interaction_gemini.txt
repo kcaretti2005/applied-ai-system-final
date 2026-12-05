@@ -1,0 +1,23 @@
+# Run on 2026-12-05 (Windows, Python 3.13). Long 429 API error messages are shortened to one line; nothing else is edited.
+$ python -m src.vibe_cli "music that makes me feel like the main character"
+Vibe DJ (Gemini on)
+[WARNING] Gemini parse failed (429 RESOURCE_EXHAUSTED: free-tier limit of 15 requests/min for gemini-3.5-flash-lite); using keyword fallback
+
+Understood as: genre=(any), mood=chill, energy=0.35, valence=0.6   [parse=fallback, explain=Gemini]
+Confidence: 67%
+
+Top picks:
+  1. Library Rain - Paper Lanterns (lofi, chill)  score 4.00
+     because: mood match (+1.5), energy closeness (+1.50), valence closeness (+1.00)
+  2. Midnight Coding - LoRoom (lofi, chill)  score 3.85
+     because: mood match (+1.5), energy closeness (+1.40), valence closeness (+0.96)
+  3. Spacewalk Thoughts - Orbit Bloom (ambient, chill)  score 3.84
+     because: mood match (+1.5), energy closeness (+1.40), valence closeness (+0.95)
+  4. Island Drift - Kofi Tide (reggae, chill)  score 3.62
+     because: mood match (+1.5), energy closeness (+1.30), valence closeness (+0.82)
+  5. Cedar and Smoke - The Pine Choir (folk, relaxed)  score 3.17
+     because: related mood (+0.75), energy closeness (+1.44), valence closeness (+0.98)
+
+DJ says:
+Yo, what is up! If you're trying to capture that cinematic, walking-down-the-city-street-with-headphones kind of energy, I've got a chill little set lined up for you that fits the main character vibe. We are kicking things off with *Library Rain* and *Midnight Coding* to set that thoughtful, cinematic background mood. Then, we are keeping the atmosphere rolling into *Spacewalk Thoughts*, *Island Drift*, and *Cedar and Smoke* to keep your personal movie rolling along smoothly. Hit play and let's get this soundtrack started!
+
