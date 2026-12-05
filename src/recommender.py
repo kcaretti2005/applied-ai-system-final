@@ -38,13 +38,20 @@ class Recommender:
     def __init__(self, songs: List[Song]):
         self.songs = songs
 
+    @staticmethod
+    def _prefs(user: UserProfile) -> Dict:
+        # UserProfile has no valence field, so aim for a neutral-positive 0.6
+        return {"genre": user.favorite_genre, "mood": user.favorite_mood,
+                "energy": user.target_energy, "valence": 0.6}
+
     def recommend(self, user: UserProfile, k: int = 5) -> List[Song]:
-        # TODO: Implement recommendation logic
-        return self.songs[:k]
+        prefs = self._prefs(user)
+        ranked = sorted(self.songs, key=lambda s: score_song(prefs, vars(s))[0], reverse=True)
+        return ranked[:k]
 
     def explain_recommendation(self, user: UserProfile, song: Song) -> str:
-        # TODO: Implement explanation logic
-        return "Explanation placeholder"
+        score, reasons = score_song(self._prefs(user), vars(song))
+        return f"Score {score:.2f}: " + (", ".join(reasons) or "no strong matches")
 
 GENRE_GROUPS = [{"pop", "indie pop"}, {"lofi", "ambient", "jazz"}]
 MOOD_GROUPS = [{"chill", "relaxed", "focused"}]
